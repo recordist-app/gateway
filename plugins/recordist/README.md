@@ -11,15 +11,15 @@ In Claude Code, from the plugin directory, or with `/plugin install`.
 
 ## Connect the tools
 
-This plugin is a skill. It contains no server and starts nothing on your machine. To let Claude read the record, connect the
-open-source Recordist gateway yourself, on the machine where Recordist is installed:
+This plugin is a skill. It contains no server and starts nothing on your device. To let Claude read the record, connect the
+open-source Recordist gateway yourself, on the device where Recordist is installed:
 
 ```
-claude mcp add recordist -- npx -y @recordist/gateway@0.1.10
+claude mcp add recordist -- npx -y @recordist/gateway@0.2.0
 ```
 
 The source of the gateway is at https://github.com/recordist-app/gateway. It is an MCP server that talks to the Recordist app on
-the same machine, at `127.0.0.1`, and to nothing else. It needs Node.js 20 or later, and Recordist opened there at least once:
+the same device, at `127.0.0.1`, and to nothing else. It needs Node.js 20 or later, and Recordist opened there at least once:
 https://recordist.app/download
 
 ## Use it
@@ -36,8 +36,9 @@ the speaker, the time and the words for each point.
 The tools that read: `list_meetings`, `get_meeting`, `get_transcript`,
 `search_meetings` and `get_action_items`. The tools that act, with Recordist
 open: `regenerate_notes`, `start_recording`, `stop_recording` and `add_marker`.
-`start_recording` works once you turn on Allow agents to start recordings in
-Recordist's Settings, Integrations. It is off until you do.
+When Claude starts a recording, Recordist shows its record card and nothing
+records until you answer it. With Allow agents to start recordings on in
+Recordist's Settings, Integrations (off by default), it starts at once.
 
 ## Data
 

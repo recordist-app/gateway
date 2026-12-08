@@ -1,8 +1,8 @@
 {
   "name": "recordist",
   "displayName": "Recordist",
-  "version": "0.1.11",
-  "description": "Ask Claude about your calls, from the record Recordist keeps on your own machine. With the Recordist tools connected, it quotes who said what and when, and drafts the follow-up. The record stays with you.",
+  "version": "0.1.12",
+  "description": "Ask Claude about your calls, from the record Recordist keeps on your own devices. With the Recordist tools connected, it quotes who said what and when, and drafts the follow-up. The record stays with you.",
   "author": {
     "name": "Recordist",
     "email": "hello@recordist.app",

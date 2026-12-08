@@ -8,9 +8,9 @@
   "plugins": [
     {
       "name": "recordist",
-      "source": "./plugins/recordist-connect",
+      "source": "./plugins/recordist",
       "description": "Ask Claude about your calls, from the record Recordist keeps for you.",
-      "version": "0.1.11",
+      "version": "0.1.12",
       "author": {
         "name": "Recordist",
         "url": "https://recordist.app"

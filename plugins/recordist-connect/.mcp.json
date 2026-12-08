@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "recordist": {
-      "command": "npx",
-      "args": ["-y", "@recordist/gateway@0.2.0"]
-    }
-  }
-}

@@ -84,8 +84,8 @@ claude mcp add --transport http recordist http://127.0.0.1:47322/mcp \
 ### Claude Code plugin
 
 This repository is also a Claude Code plugin marketplace. Its plugin, in
-[`plugins/recordist-connect`](plugins/recordist-connect), starts this gateway,
-pinned to a published version, and adds a skill for answering from the record:
+[`plugins/recordist`](plugins/recordist), is a skill for answering from the
+record, and nothing else: it holds no server and starts no command.
 
 ```
 /plugin install recordist --marketplace recordist-app/gateway
@@ -95,8 +95,15 @@ On Claude Code before 2.1.275, add the marketplace first:
 `/plugin marketplace add recordist-app/gateway`, then
 `/plugin install recordist@recordist`.
 
-[`plugins/recordist`](plugins/recordist) is the skill alone, with no server. With it,
-connect the gateway yourself, as in [Claude Code](#claude-code).
+The plugin reads the record through the gateway, which you connect yourself,
+on the device where Recordist is installed, with one command:
+
+```bash
+claude mcp add recordist -- npx -y @recordist/gateway@0.2.0
+```
+
+In Claude Desktop, use the extension or the config in
+[Claude Desktop: by hand](#claude-desktop-by-hand).
 
 ### Cursor
 
