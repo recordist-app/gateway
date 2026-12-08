@@ -111,11 +111,23 @@ export class SqliteReader implements RecordistData {
   readonly dbPath: string;
   private readonly db: ReadOnlyDb;
   private readonly hasFts: boolean;
+  /** Optional action_items columns, present in newer app databases: quote (migration 11), worked_out (migration 22). */
+  private readonly aiColumns: Set<string>;
 
   constructor(opts: SqliteReaderOptions) {
     this.dbPath = opts.dbPath;
     this.db = openReadOnly(opts.dbPath, opts.driver);
     this.hasFts = this.detectFts();
+    this.aiColumns = this.detectActionItemColumns();
+  }
+
+  private detectActionItemColumns(): Set<string> {
+    try {
+      const rows = this.db.prepare("PRAGMA table_info(action_items)").all() as Row[];
+      return new Set(rows.map((r) => String(r.name)));
+    } catch {
+      return new Set();
+    }
   }
 
   static exists(dbPath: string): boolean {
@@ -366,24 +378,32 @@ export class SqliteReader implements RecordistData {
   private actionItemRows(whereClause: string, params: unknown[], limit?: number): ActionItem[] {
     const rows = this.db
       .prepare(
-        `SELECT a.id, a.meeting_id, a.text, a.owner, a.due, a.done, a.source_ms, a.created_at, m.title
+        `SELECT a.id, a.meeting_id, a.text, a.owner, a.due, a.done, a.source_ms, a.created_at, m.title${
+          this.aiColumns.has("quote") ? ", a.quote" : ""}${this.aiColumns.has("worked_out") ? ", a.worked_out" : ""}
          FROM action_items a JOIN meetings m ON m.id = a.meeting_id
          ${whereClause}
          ORDER BY m.started_at DESC, a.created_at ASC
          ${limit ? "LIMIT " + limit : ""}`,
       )
       .all(...params) as Row[];
-    return rows.map((r) => ({
-      id: String(r.id),
-      meeting_id: String(r.meeting_id),
-      meeting_title: String(r.title),
-      text: String(r.text),
-      owner: str(r.owner),
-      due: str(r.due),
-      done: Boolean(Number(r.done ?? 0)),
-      source_ms: num(r.source_ms),
-      created_at: Number(r.created_at),
-    }));
+    return rows.map((r) => {
+      const item: ActionItem = {
+        id: String(r.id),
+        meeting_id: String(r.meeting_id),
+        meeting_title: String(r.title),
+        text: String(r.text),
+        owner: str(r.owner),
+        due: str(r.due),
+        done: Boolean(Number(r.done ?? 0)),
+        source_ms: num(r.source_ms),
+        created_at: Number(r.created_at),
+      };
+      // As the app's own API does: the quote when there is one, worked_out only when true.
+      const quote = str(r.quote);
+      if (quote && quote.trim()) item.quote = quote;
+      if (Number(r.worked_out ?? 0) === 1) item.worked_out = true;
+      return item;
+    });
   }
 
   // ---- actions: unavailable without the app ---------------------------------

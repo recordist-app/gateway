@@ -8,6 +8,7 @@
  *   recordist-gateway --all      stdio + HTTP + A2A
  *   recordist-gateway --doctor   diagnose data dir / DB / token / app reachability
  *   recordist-gateway --version
+ *   recordist-gateway azure-devops push ...   action items to Azure DevOps work items (dry run unless --yes)
  */
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -16,9 +17,21 @@ import { existsSync, statSync } from "node:fs";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 import { createA2AServer } from "./a2a.js";
+import {
+  AZURE_DEVOPS_BASE_URL,
+  AZURE_DEVOPS_HELP,
+  AZURE_DEVOPS_TOKEN_ENV,
+  azureDevOpsBaseUrl,
+  planWorkItems,
+  pushWorkItems,
+  renderPlan,
+  validateName,
+} from "./azure-devops.js";
 import { DEFAULT_A2A_PORT, DEFAULT_MCP_HTTP_PORT, loadConfig, type GatewayConfig } from "./config.js";
 import { ApiClient, createRecordistData, SqliteReader } from "./data/index.js";
+import type { RecordistData } from "./data/types.js";
 import { createMcpHttpServer, listen } from "./http.js";
+import { formatDate } from "./format.js";
 import { createMcpServer } from "./mcp.js";
 import { packageVersion } from "./version.js";
 
@@ -83,6 +96,8 @@ Usage:
   npx -y @recordist/gateway --all           stdio + --http + --a2a
   npx -y @recordist/gateway --doctor        Print diagnostics and exit
   npx -y @recordist/gateway --version
+  npx -y @recordist/gateway azure-devops push --meeting latest --org <org> --project <project>
+                                            Action items to Azure DevOps work items (see azure-devops --help)
 
 With npx, always use the scoped name @recordist/gateway. After
 npm i -g @recordist/gateway the same command is recordist-gateway.
@@ -159,7 +174,146 @@ export async function doctor(config: GatewayConfig = loadConfig()): Promise<{ te
   return { text: lines.join("\n"), ok: reachable || dbExists };
 }
 
+export interface AzureDevOpsIo {
+  stdout: (s: string) => void;
+  stderr: (s: string) => void;
+  env?: NodeJS.ProcessEnv;
+  /** Injected in tests; otherwise opened from loadConfig(). */
+  data?: RecordistData;
+  fetch?: typeof fetch;
+}
+
+export interface AzureDevOpsArgs {
+  help: boolean;
+  command: string | null;
+  meeting: string | null;
+  org: string | null;
+  project: string | null;
+  type: string;
+  all: boolean;
+  yes: boolean;
+}
+
+export function parseAzureDevOpsArgs(argv: string[]): AzureDevOpsArgs {
+  const o: AzureDevOpsArgs = { help: false, command: null, meeting: null, org: null, project: null, type: "Task", all: false, yes: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]!;
+    const eq = a.startsWith("--") ? a.indexOf("=") : -1;
+    const flag = eq > 0 ? a.slice(0, eq) : a;
+    const inline = eq > 0 ? a.slice(eq + 1) : undefined;
+    const value = (): string => {
+      if (inline !== undefined) return inline;
+      const v = argv[i + 1];
+      if (v === undefined || v.startsWith("--")) throw new Error(`${flag} requires a value`);
+      i++;
+      return v;
+    };
+    const noValue = (): void => {
+      if (inline !== undefined) throw new Error(`${flag} takes no value`);
+    };
+    switch (flag) {
+      case "--help": case "-h": noValue(); o.help = true; break;
+      case "--meeting": o.meeting = value(); break;
+      case "--org": o.org = value(); break;
+      case "--project": o.project = value(); break;
+      case "--type": o.type = value(); break;
+      case "--all": noValue(); o.all = true; break;
+      case "--yes": noValue(); o.yes = true; break;
+      default:
+        if (!a.startsWith("-") && o.command === null) { o.command = a; break; }
+        throw new Error(`Unknown option: ${a} (try azure-devops --help)`);
+    }
+  }
+  return o;
+}
+
+/** `recordist-gateway azure-devops ...`; returns the exit code. */
+export async function azureDevOpsCommand(argv: string[], io: AzureDevOpsIo): Promise<number> {
+  let args: AzureDevOpsArgs;
+  try {
+    args = parseAzureDevOpsArgs(argv);
+  } catch (err) {
+    io.stderr(`${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+  if (args.help || args.command === null) { io.stdout(AZURE_DEVOPS_HELP); return args.help ? 0 : 2; }
+  if (args.command !== "push") { io.stderr(`Unknown command: ${args.command} (try azure-devops --help)\n`); return 2; }
+
+  const env = io.env ?? process.env;
+  let org: string, project: string, type: string, baseUrl: string;
+  try {
+    if (!args.meeting) throw new Error("--meeting is missing: give a meeting id, or latest.");
+    if (args.yes && args.meeting === "latest") throw new Error("--yes needs the meeting's id, as the dry run printed it.");
+    org = validateName("organization", args.org ?? undefined);
+    project = validateName("project", args.project ?? undefined);
+    type = validateName("work item type", args.type);
+    baseUrl = azureDevOpsBaseUrl(env);
+  } catch (err) {
+    io.stderr(`${err instanceof Error ? err.message : String(err)}\n`);
+    return 2;
+  }
+  if (baseUrl !== AZURE_DEVOPS_BASE_URL) io.stderr(`Test override: sending to ${baseUrl}\n`);
+  const token = env[AZURE_DEVOPS_TOKEN_ENV]?.trim() ?? "";
+  if (args.yes && !token) {
+    io.stderr(`${AZURE_DEVOPS_TOKEN_ENV} is not set, so nothing was sent. Make a personal access token with Work Items: Read & write (see azure-devops --help) and set it for this command.\n`);
+    return 2;
+  }
+
+  const data = io.data ?? createRecordistData(loadConfig(env));
+  try {
+    let meetingId = args.meeting;
+    if (meetingId === "latest") {
+      const recent = await data.listMeetings({ limit: 20 });
+      const done = recent.find((m) => m.status !== "recording");
+      if (!done) { io.stderr("No finished meeting was found.\n"); return 1; }
+      meetingId = done.id;
+    }
+    const meeting = await data.getMeeting(meetingId);
+    if (!meeting) { io.stderr(`Meeting not found: ${meetingId}\n`); return 1; }
+    const transcript = await data.getTranscript(meeting.id);
+    const plan = planWorkItems(meeting, meeting.action_items, transcript, { includeDone: args.all });
+    if (!plan.length) {
+      io.stdout(`"${meeting.title}" has no ${args.all ? "" : "open "}action items, so there is nothing to create.\n`);
+      return 0;
+    }
+    const where = `organization ${org}, project ${project}`;
+    if (!args.yes) {
+      io.stdout(
+        `From "${meeting.title}", ${formatDate(meeting.started_at)}, meeting id ${meeting.id}, ` +
+          `${plan.length} work item${plan.length === 1 ? "" : "s"} (${type}) would be created in Azure DevOps, ${where}:\n\n` +
+          `${renderPlan(plan)}\n\nNothing was sent. To create exactly these, run it again with --meeting ${meeting.id} --yes.\n`,
+      );
+      return 0;
+    }
+    const result = await pushWorkItems(plan, { org, project, type, token, baseUrl, fetch: io.fetch });
+    for (const c of result.created) io.stdout(`Created work item ${c.id}: ${c.title}\n  ${c.url ?? "(no link returned)"}\n`);
+    if (result.failed) {
+      io.stderr(
+        `Created ${result.created.length} of ${plan.length}. Stopped at "${result.failed.title}": ${result.failed.message} ` +
+          `The rest were not sent.` +
+          (result.created.length ? ` Running this again would create the first ${result.created.length} again.` : "") +
+          `\n`,
+      );
+      return 1;
+    }
+    io.stdout(`Created ${result.created.length} work item${result.created.length === 1 ? "" : "s"} in ${where}.\n`);
+    return 0;
+  } catch (err) {
+    io.stderr(`${err instanceof Error ? err.message : String(err)}\n`);
+    return 1;
+  } finally {
+    if (!io.data) await data.close();
+  }
+}
+
 export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
+  if (argv[0] === "azure-devops") {
+    process.exitCode = await azureDevOpsCommand(argv.slice(1), {
+      stdout: (s) => process.stdout.write(s),
+      stderr: (s) => process.stderr.write(s),
+    });
+    return;
+  }
   let opts: CliOptions;
   try {
     opts = parseArgs(argv);

@@ -84,6 +84,10 @@ export interface ActionItem {
   created_at?: number;
   /** Populated by get_action_items so callers can group by meeting. */
   meeting_title?: string;
+  /** The words that promised it, as the transcript has them (app migration 11); absent for older items. */
+  quote?: string | null;
+  /** True when Recordist worked out the owner or the due date from the line and nobody said them (app migration 22). */
+  worked_out?: boolean;
 }
 
 export interface Marker {

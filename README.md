@@ -25,7 +25,9 @@ Get the free Recordist app for Mac, Windows and Linux:
   start it in Recordist. `stop_recording` and `regenerate_notes`
   are marked destructive, so assistants that honour MCP's hints ask each time.
 - **Where your meetings go.** The gateway itself talks only to the Recordist app on
-  `127.0.0.1` and listens on loopback by default. What it returns goes to the AI
+  `127.0.0.1`, apart from `azure-devops push --yes`, which you run yourself and
+  which sends to your own organization at `dev.azure.com`. It listens on loopback
+  by default. What it returns goes to the AI
   assistant you connect, which may send it to its own cloud model.
   `regenerate_notes` has the app write notes with the provider set in Recordist's
   Settings → AI notes, which may also be a cloud service.
@@ -155,7 +157,72 @@ whether `--http` and `--a2a` will require the token or refuse to start.
 `recordist://meeting/{id}/transcript` (Markdown). The resource list shows the
 50 most recent meetings.
 
-**Prompts**: `summarize_meeting`, `draft_followup_email`, `weekly_review`.
+**Prompts**: `summarize_meeting`, `draft_followup_email`, `weekly_review`,
+`sprint_review_to_azure_devops` (see [Azure DevOps](#azure-devops)).
+
+## Azure DevOps
+
+After a sprint review, each open action item of the meeting can become an Azure
+DevOps work item that carries the exact sentence said, quoted with the speaker
+and the time. Recordist links each action item to the transcript line that says
+it, so the quote is that line as the transcript has it, never a paraphrase. When
+no line is linked, the work item says so and quotes nothing.
+
+Each work item gets:
+
+- **Title**: the action item (at most 255 characters)
+- **Description**: the meeting's title and date, the owner if there is one, and
+  "In the words said:" followed by the quoted line
+- **Tags**: `Recordist`
+
+There are two ways.
+
+**1. The command.** It reads the meeting from your own devices and calls the
+Azure DevOps REST API itself.
+
+```bash
+# Dry run: prints exactly what would be created, and sends nothing
+npx -y @recordist/gateway azure-devops push --meeting latest --org acme --project Web
+
+# Create them, with the meeting id the dry run printed
+AZURE_DEVOPS_PAT=<token> npx -y @recordist/gateway azure-devops push --meeting <id> --org acme --project Web --yes
+```
+
+`--meeting` takes a meeting id or `latest`; `--yes` takes only the id, so what is
+sent is the meeting the dry run showed. `--type` sets the work item type
+(default `Task`, for example `"User Story"` or `Bug`). `--all` includes action
+items already marked done. Without `--yes` the command prints the meeting's
+title, date and id and ends with "Nothing was sent. To create exactly these, run
+it again with --meeting <id> --yes." With `--yes` it prints each work item's id
+and link. It creates each work item once and never retries: if one is refused,
+it stops, says which were created, and that running it again would create those
+again. An owner Recordist worked out from the line, rather than heard said, is
+written as "Owner (worked out by Recordist, not said)".
+
+**2. The prompt, with Microsoft's Azure DevOps MCP server.** Connect Microsoft's
+server next to Recordist's in your assistant, either the remote one at
+`https://mcp.dev.azure.com/{organization}` or the local one with
+`npx -y @azure-devops/mcp {organization}`, then run the prompt
+`sprint_review_to_azure_devops` (arguments `meeting_id` and `project`, both
+optional). It has the assistant read the meeting with `get_meeting`,
+`get_action_items` and `get_transcript`, show you the list first, and after your
+yes create one work item per open action item with `wit_work_item_write` (action
+`create`), adding the quote as a comment with `wit_work_item_comment_write`
+(action `add`) only if you ask for it there too. The gateway itself sends nothing to
+Azure DevOps in this way; the assistant does, with Microsoft's tools.
+
+**What is sent, and where.** Only the titles and quoted lines you see in the dry
+run, together with the meeting's title and date and the owner, straight from your
+own devices to your own Azure DevOps organization at `dev.azure.com`. Nothing
+goes to Recordist.
+
+**The token** (for the command). In Azure DevOps open User settings, Personal
+access tokens, New Token. Choose your organization and an expiry, pick Custom
+defined, and under **Work Items** tick **Read & write** and nothing else. The
+command reads it from `AZURE_DEVOPS_PAT` only, and an error never repeats it. The
+gateway never writes it to disk or prints it. Typed inline it stays in your
+shell's history; `read -rs AZURE_DEVOPS_PAT; export AZURE_DEVOPS_PAT` avoids that. If Azure DevOps refuses it, the
+command says the token needs the scope Work Items: Read & write.
 
 ## A2A agent
 
@@ -211,6 +278,8 @@ npx -y @recordist/gateway --a2a           A2A agent on 127.0.0.1:47323 (bearer t
 npx -y @recordist/gateway --all           stdio + --http + --a2a (exits if there is no token)
 npx -y @recordist/gateway --doctor        diagnostics: data dir, DB, token, app reachability, HTTP/A2A auth
 npx -y @recordist/gateway --version
+npx -y @recordist/gateway azure-devops push --meeting <id|latest> --org <org> --project <project> [--type Task] [--all] [--yes]
+npx -y @recordist/gateway azure-devops --help
   --http-port <n>  --a2a-port <n>  --host <addr>
 ```
 
@@ -231,6 +300,7 @@ Logs go to stderr; stdout is reserved for the stdio MCP transport.
 | `RECORDIST_DATA_DIR` | macOS `~/Library/Application Support/app.recordist.desktop`<br>Windows `%LOCALAPPDATA%\app.recordist.desktop`<br>Linux `~/.local/share/app.recordist.desktop` | Where `recordist.db` and `api_token` live |
 | `RECORDIST_API_URL` | `http://127.0.0.1:47321` | Local API base URL |
 | `RECORDIST_API_TOKEN` | contents of `<data>/api_token` | Bearer token for the local API, and the token `--http` and `--a2a` require from callers |
+| `AZURE_DEVOPS_PAT` | none | Personal access token for `azure-devops push --yes` only (Work Items: Read & write) |
 
 ## How backend selection works
 
@@ -250,7 +320,9 @@ for search when present, with a `LIKE` fallback otherwise.
   DNS-rebinding protection and only accepts its own Host (`127.0.0.1` or
   `localhost` by default). The A2A agent accepts only its own Host, no browser
   Origin unless allow-listed, and JSON-RPC POSTs only as `application/json`.
-- The gateway itself talks only to the Recordist app on `127.0.0.1`. What it
+- The gateway itself talks only to the Recordist app on `127.0.0.1`, apart from
+  `azure-devops push --yes`, which you run yourself and which sends to your own
+  organization at `dev.azure.com`. What it
   returns goes to the AI assistant you connect, which may send it to its own
   cloud model, so connect only an assistant you trust with your meetings.
 - `--http` and `--a2a` require `Authorization: Bearer <api_token>` on every
@@ -263,7 +335,8 @@ for search when present, with a `LIKE` fallback otherwise.
   or share it; anyone with the token can control recording on that device.
 - The SQLite database is opened read-only; the gateway never modifies it.
 - No telemetry. The gateway makes no network calls other than to the Recordist
-  app's local API.
+  app's local API, except `azure-devops push --yes`, which you run yourself and
+  which sends to your own organization at `dev.azure.com` only.
 
 ## Privacy
 
@@ -289,6 +362,10 @@ locked versions, leaves out `better-sqlite3` so the bundle carries no native
 code, then validates and packs it with the official `@anthropic-ai/mcpb` CLI.
 Claude Desktop runs the extension with the Node it ships, so reads with
 Recordist closed use `node:sqlite`.
+
+## Changes in 0.2.0
+
+- Azure DevOps: `azure-devops push` turns a meeting's open action items into work items that quote the words said, with a dry run by default, and the prompt `sprint_review_to_azure_devops` does the same through Microsoft's Azure DevOps MCP server.
 
 ## Changes in 0.1.10
 

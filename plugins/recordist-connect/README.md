@@ -16,7 +16,7 @@ In Claude Code:
 ## What it runs
 
 The plugin starts the open-source Recordist gateway, `@recordist/gateway`
-version 0.1.10 from npm, with `npx`. Its source is in this repository,
+version 0.2.0 from npm, with `npx`. Its source is in this repository,
 https://github.com/recordist-app/gateway. The gateway is an MCP server that
 talks to the Recordist app on the same device, at `127.0.0.1`, and to nothing
 else, with the token the app keeps in its own data folder. When Recordist is closed, it reads

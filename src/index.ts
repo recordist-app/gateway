@@ -11,4 +11,8 @@ export { createA2AServer, A2AAgent, buildAgentCard, executeMessage, JsonRpcError
 export type { AgentCard, AgentSkill, Task, TaskStatus, TaskState, Artifact, A2AMessage, Part } from "./a2a.js";
 export { routeIntent, type RoutedIntent } from "./router.js";
 export { TOOLS, TOOL_NAMES, findTool, runTool, parseWhen, type ToolDef, type ToolResult } from "./tools.js";
+export {
+  planWorkItems, pushWorkItems, linkedSegments, workItemTitle, validateName, azureDevOpsBaseUrl,
+  type PlannedWorkItem, type QuotedLine, type PushOptions, type PushResult, type CreatedWorkItem,
+} from "./azure-devops.js";
 export { packageVersion } from "./version.js";

@@ -139,9 +139,9 @@ describe("MCP server (in-memory transport, SQLite backend)", () => {
     await expect(client.readResource({ uri: "recordist://meeting/nope" })).rejects.toThrow(/not found/);
   });
 
-  it("provides the three prompts with embedded context", async () => {
+  it("provides the four prompts, three with embedded context", async () => {
     const { prompts } = await client.listPrompts();
-    expect(prompts.map((p) => p.name).sort()).toEqual(["draft_followup_email", "summarize_meeting", "weekly_review"]);
+    expect(prompts.map((p) => p.name).sort()).toEqual(["draft_followup_email", "sprint_review_to_azure_devops", "summarize_meeting", "weekly_review"]);
 
     const sum = await client.getPrompt({ name: "summarize_meeting", arguments: { meeting_id: IDS.weekly } });
     const sumText = (sum.messages[0]!.content as { text: string }).text;

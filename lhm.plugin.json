@@ -1,8 +1,8 @@
 {
   "identifier": "recordist-app-gateway",
   "name": "Recordist",
-  "version": "0.1.10",
-  "description": "Read and search the calls Recordist keeps on your own devices, with their transcripts, notes and action items, and start or stop a recording. The gateway talks only to the Recordist app on 127.0.0.1 and listens on loopback by default. What it returns goes to the AI assistant you connect, which may send it to its own cloud model.",
+  "version": "0.2.0",
+  "description": "Read and search the calls Recordist keeps on your own devices, with their transcripts, notes and action items, and start or stop a recording. The gateway itself talks only to the Recordist app on 127.0.0.1, apart from azure-devops push --yes, which you run yourself and which sends to your own organization at dev.azure.com. It listens on loopback by default. What it returns goes to the AI assistant you connect, which may send it to its own cloud model.",
   "category": "productivity",
   "homepage": "https://recordist.app/?from=mcp",
   "icon": "https://raw.githubusercontent.com/recordist-app/gateway/main/media/logo-400.png",
