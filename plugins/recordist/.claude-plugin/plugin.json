@@ -1,7 +1,7 @@
 {
   "name": "recordist",
   "displayName": "Recordist",
-  "version": "0.1.16",
+  "version": "0.1.17",
   "description": "Ask Claude about your own calls, from the record Recordist keeps on your devices. It quotes who said what and when, and drafts the follow-up. By default Recordist asks before it records. The others on a call see no sign of it, so tell everyone before you record, and get their consent where the law requires it.",
   "author": {
     "name": "Recordist",
