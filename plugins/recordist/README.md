@@ -12,14 +12,11 @@ In Claude Code, from the plugin directory, or with `/plugin install`.
 ## Connect the tools
 
 This plugin is a skill. It contains no server and starts nothing on your device. To let Claude read the record, connect the
-open-source Recordist gateway yourself, on the device where Recordist is installed:
-
-```
-claude mcp add recordist -- npx -y @recordist/gateway@0.2.0
-```
+open-source Recordist gateway yourself, on the device where Recordist is installed. The steps are in the
+gateway's own README: https://github.com/recordist-app/gateway#claude-code-plugin.
 
 The source of the gateway is at https://github.com/recordist-app/gateway. It is an MCP server that talks to the Recordist app on
-the same device, at `127.0.0.1`, and to nothing else. It needs Node.js 20 or later, and Recordist opened there at least once:
+the same device, at `127.0.0.1`, and to nothing else. It needs Recordist opened there at least once:
 https://recordist.app/download
 
 ## Use it
