@@ -10,7 +10,7 @@
       "name": "recordist",
       "source": "./plugins/recordist",
       "description": "Ask Claude about your calls, from the record Recordist keeps for you.",
-      "version": "0.1.13",
+      "version": "0.1.14",
       "author": {
         "name": "Recordist",
         "url": "https://recordist.app"
