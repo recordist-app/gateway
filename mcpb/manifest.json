@@ -37,7 +37,9 @@
     { "name": "regenerate_notes", "description": "Ask Recordist to write a meeting's notes again with the provider set in Recordist. Needs Recordist open." },
     { "name": "start_recording", "description": "Start a recording. Needs Recordist open. With Allow agents to start recordings on in its Settings, Integrations (off by default), it starts at once; otherwise Recordist shows its record card and nothing records until you answer it." },
     { "name": "stop_recording", "description": "Stop the current recording. Needs Recordist open." },
-    { "name": "add_marker", "description": "Mark the current moment of a recording, with an optional label. Needs Recordist open." }
+    { "name": "add_marker", "description": "Mark the current moment of a recording, with an optional label. Needs Recordist open." },
+    { "name": "propose_action", "description": "Suggest an action on your record: draft a follow-up, mark a promise done, or export a meeting. Recordist shows you a card and nothing happens until you approve it. Needs Recordist open, and the setting that lets assistants suggest actions." },
+    { "name": "action_status", "description": "See whether you approved a suggested action. Needs Recordist open." }
   ],
   "tools_generated": false,
   "keywords": ["meetings", "calls", "transcripts", "notes", "action items", "follow-up", "local", "recordist"],
