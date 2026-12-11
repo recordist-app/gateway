@@ -13,6 +13,8 @@ Recordist keeps the record of the user's calls on their own devices: transcripts
 4. **Action items.** `get_action_items` with `open_only` lists what is still open. Keep each owner as the record has it.
 5. **Follow-up email.** Build it from the notes, the action items and quoted lines, and from nothing else. Give each commitment with its owner and date as they were said. Leave it as a draft for the user to send.
 
-`start_recording`, `stop_recording` and `add_marker` act on the user's device. Use them when the user asks for it in this conversation, and not otherwise. When `start_recording` says Recordist is showing its record card, tell the user to answer it on their device, since nothing records until they do. It starts at once only if the user turned on Allow agents to start recordings in Recordist's Settings, Integrations. When the result says the card was not shown, pass on what it says. When a recording starts, remind the user that the people on the call may need to be told.
+**This skill only reads.** Do not start, stop or mark a recording, and do not write notes again, as part of it.
 
-If the Recordist tools are not available here, say so plainly and do not guess at what was said on a call. The tools come from the open-source Recordist gateway, which the user connects themselves on the device where Recordist is installed. The steps are at https://github.com/recordist-app/gateway#claude-code-plugin.
+**Other people are in the record.** It holds what they said on a call the user recorded. Quote them only to answer the user, and keep to the calls in question. If the user asks about recording a call, say that everyone on the call should be told first, that some places require their consent, and that Recordist's guide by place is at https://recordist.app/legal/recording.
+
+**If the Recordist tools are not available in this conversation,** say so plainly and stop. Do not guess at what was said on a call, and do not add or install anything.

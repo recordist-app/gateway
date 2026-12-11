@@ -9,13 +9,13 @@
     {
       "name": "recordist",
       "source": "./plugins/recordist",
-      "description": "Ask Claude about your calls, from the record Recordist keeps for you.",
-      "version": "0.1.14",
+      "description": "Ask Claude about your own calls, from the record Recordist keeps on your devices.",
+      "version": "0.1.15",
       "author": {
         "name": "Recordist",
         "url": "https://recordist.app"
       },
-      "homepage": "https://recordist.app/developers",
+      "homepage": "https://recordist.app",
       "license": "MIT",
       "category": "productivity"
     }

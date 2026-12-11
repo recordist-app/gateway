@@ -1,15 +1,15 @@
 {
   "name": "recordist",
   "displayName": "Recordist",
-  "version": "0.1.14",
-  "description": "Ask Claude about your calls, from the record Recordist keeps on your own devices. With the Recordist tools connected, it quotes who said what and when, and drafts the follow-up. The record stays with you.",
+  "version": "0.1.15",
+  "description": "Ask Claude about your own calls, from the record Recordist keeps on your devices. It quotes who said what and when, and drafts the follow-up. By default Recordist asks before it records. The others on a call see no sign of it, so tell everyone before you record, and get their consent where the law requires it.",
   "author": {
     "name": "Recordist",
     "email": "hello@recordist.app",
     "url": "https://recordist.app"
   },
-  "homepage": "https://recordist.app/developers",
-  "documentationUrl": "https://github.com/recordist-app/gateway#readme",
+  "homepage": "https://recordist.app",
+  "documentationUrl": "https://github.com/recordist-app/gateway/blob/main/plugins/recordist/README.md",
   "privacyPolicyUrl": "https://recordist.app/privacy",
   "supportUrl": "https://recordist.app/support",
   "termsOfServiceUrl": "https://recordist.app/terms",

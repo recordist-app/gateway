@@ -95,15 +95,9 @@ On Claude Code before 2.1.275, add the marketplace first:
 `/plugin marketplace add recordist-app/gateway`, then
 `/plugin install recordist@recordist`.
 
-The plugin reads the record through the gateway, which you connect yourself,
-on the device where Recordist is installed, with one command:
-
-```bash
-claude mcp add recordist -- npx -y @recordist/gateway@0.2.0
-```
-
-In Claude Desktop, use the extension or the config in
-[Claude Desktop: by hand](#claude-desktop-by-hand).
+The gateway is separate from the plugin, and the plugin neither contains it nor
+adds it. The skill reads the record in a conversation where the gateway's tools
+are already connected.
 
 ### Cursor
 
