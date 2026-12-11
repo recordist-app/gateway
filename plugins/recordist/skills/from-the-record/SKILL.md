@@ -15,6 +15,6 @@ Recordist keeps the record of the user's calls on their own devices: transcripts
 
 **This skill only reads.** Do not start, stop or mark a recording, and do not write notes again, as part of it.
 
-**Other people are in the record.** It holds what they said on a call the user recorded. Quote them only to answer the user, and keep to the calls in question. If the user asks about recording a call, say that everyone on the call should be told first, that some places require their consent, and that Recordist's guide by place is at https://recordist.app/legal/recording.
+**Other people are in the record.** It holds what they said on a call the user recorded. Quote them only to answer the user, and keep to the calls in question. If the user asks about recording a call, say that everyone on the call should be told first, that some places require their consent, and that Recordist's website has a guide by place.
 
-**If the Recordist tools are not available in this conversation,** say so plainly and stop. Do not guess at what was said on a call, and do not add or install anything.
+**If the Recordist tools are not available in this conversation,** say so plainly and stop. Do not guess at what was said on a call.

@@ -18,11 +18,11 @@ connected tools can also start and stop a recording. This skill tells Claude not
 The record holds what other people said, so they should know about it.
 
 - **By default, Recordist asks before it records.** When it detects a call, it shows a card and waits for Record. Two
-  settings, both off by default, skip the card: one for apps the user picks, one for agents.
+  settings, both off by default, skip the card: one for apps the user picks, one for assistants the user connects.
 - **The user tells the others.** Nothing joins the call and the others see no sign of a recording, so telling them is the
   user's responsibility. The card, when shown, carries a reminder.
 - **Some places require everyone's consent.** Tell everyone before you record, and get their consent where the law asks
-  for it. Recordist keeps a guide by place, with words to use: https://recordist.app/legal/recording
+  for it. Recordist's website has a guide by place, with words to use.
 
 ## Use it
 
@@ -35,14 +35,12 @@ Ask, for example:
 ## Data
 
 Recordist keeps the record on your devices. This plugin has no telemetry. Where usage counts are on, the Recordist app
-reports how often each tool was used, never what was asked or answered. What the Recordist tools
-return goes to Claude to answer you, under the terms of your Claude account. That includes what other people said on the
-call, so ask only for what you need.
+reports how often each tool was used, never what was asked or answered. What the Recordist tools return goes to Claude to
+answer you, under the terms of your Claude account. That includes what other people said on the call, so ask only for
+what you need.
 
-Privacy policy: https://recordist.app/privacy
-Support: https://recordist.app/support
-Security reports: security@recordist.app
+The privacy policy, support and terms are linked from this plugin's listing.
 
 ## License
 
-MIT, in `LICENSE`.
+MIT.
