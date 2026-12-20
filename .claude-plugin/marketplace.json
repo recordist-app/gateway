@@ -10,12 +10,12 @@
       "name": "recordist",
       "source": "./plugins/recordist",
       "description": "Ask Claude about your own calls, from the record Recordist keeps on your devices.",
-      "version": "0.1.18",
+      "version": "0.1.19",
       "author": {
         "name": "Recordist",
-        "url": "https://recordist.app"
+        "url": "https://recordist.app/?from=claude"
       },
-      "homepage": "https://recordist.app",
+      "homepage": "https://recordist.app/?from=claude",
       "license": "MIT",
       "category": "productivity"
     }
