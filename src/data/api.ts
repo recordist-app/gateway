@@ -5,9 +5,12 @@
 import type {
   ActionItem,
   ActionItemsOptions,
+  AskOptions,
+  CitedAnswer,
   Health,
   ListMeetingsOptions,
   MarkerResult,
+  PauseResult,
   Meeting,
   MeetingSummary,
   PromptResult,
@@ -26,9 +29,14 @@ import type { RecordistData } from "./types.js";
 
 export type FetchLike = typeof fetch;
 
+export type SendingCommand = "azure_devops";
+
 export interface ApiClientOptions {
   baseUrl: string;
   token: string | null;
+  /** Set only by a command that sends a call's action items somewhere: the fixed word the app counts that read as, on this device
+   *  (desktop api/mod.rs USE_HEADER, from 1.2.0; an older app ignores it). Never what was read. */
+  use?: SendingCommand;
   /** Injectable for tests. Defaults to global fetch. */
   fetch?: FetchLike;
   /** Default request timeout in ms (health uses `healthTimeoutMs`). */
@@ -84,6 +92,7 @@ export class ApiClient implements RecordistData {
   readonly mode = "api" as const;
   readonly baseUrl: string;
   private readonly token: string | null;
+  private readonly use: SendingCommand | undefined;
   private readonly fetchImpl: FetchLike;
   private readonly timeoutMs: number;
   private readonly healthTimeoutMs: number;
@@ -92,6 +101,7 @@ export class ApiClient implements RecordistData {
   constructor(opts: ApiClientOptions) {
     this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
     this.token = opts.token;
+    this.use = opts.use;
     this.fetchImpl = opts.fetch ?? globalThis.fetch;
     this.timeoutMs = opts.timeoutMs ?? 15_000;
     this.healthTimeoutMs = opts.healthTimeoutMs ?? API_HEALTH_TIMEOUT_MS;
@@ -115,6 +125,7 @@ export class ApiClient implements RecordistData {
     }
     const headers: Record<string, string> = { Accept: "application/json" };
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
+    if (this.use) headers["X-Recordist-Use"] = this.use;
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
 
     const controller = new AbortController();
@@ -270,6 +281,17 @@ export class ApiClient implements RecordistData {
     return { ok: true, ...res } as RegenerateResult;
   }
 
+  async askMeetings(opts: AskOptions): Promise<CitedAnswer> {
+    // The model on the person's own device may take a while over a long call.
+    try {
+      return await this.request<CitedAnswer>("POST", "/v1/ask", { body: { question: opts.question, meeting_ids: opts.meeting_ids ?? [], limit: opts.limit }, timeoutMs: 180_000 });
+    } catch (err) {
+      // An app without the route answers 404; one that has it never does.
+      if (err instanceof ApiError && err.status === 404) throw new RecordistError("no_ask", "This version of Recordist does not answer questions for assistants, so use search_meetings and get_transcript to find what was said.");
+      throw err;
+    }
+  }
+
   async proposeAction(opts: ProposeActionOptions): Promise<ProposalState> {
     const res = await this.request<ProposalState>("POST", "/v1/actions", { body: { ...opts.action, reason: opts.reason, via: opts.via } });
     return { id: String(res.id), status: res.status, expires_at: res.expires_at };
@@ -322,6 +344,17 @@ export class ApiClient implements RecordistData {
       }
       if (rec?.active === true) throw new RecordistError("not_stopped", "Recordist did not stop the recording. Stop it in Recordist.");
       throw new RecordistError("no_answer", "Recordist did not answer in time. Check the Recordist app, then try again.");
+    }
+  }
+
+  /** Pauses, and never resumes: the app is told so by name, never asked to toggle, so a repeated call cannot undo the first. An app before 1.1.9 has no such route. */
+  async pauseRecording(): Promise<PauseResult> {
+    try {
+      const res = await this.request<{ paused?: unknown }>("POST", "/v1/recording/pause", { body: { paused: true } });
+      return { ok: true, paused: typeof res.paused === "boolean" ? res.paused : true };
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) throw new RecordistError("no_pause", "This version of Recordist cannot be paused from here, so pause it in Recordist.");
+      throw err;
     }
   }
 

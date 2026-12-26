@@ -4,7 +4,7 @@ startCommand:
   configSchema:
     type: object
     properties: {}
-    description: No configuration required. Talks only to the Recordist app on 127.0.0.1.
+    description: No configuration required. The server talks only to the Recordist app on 127.0.0.1.
   commandFunction: |-
     (config) => ({ command: 'npx', args: ['-y', '@recordist/gateway'] })
   exampleConfig: {}

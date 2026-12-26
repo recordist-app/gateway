@@ -78,6 +78,9 @@ export function routeIntent(input: string, now: number = Date.now()): RoutedInte
   if (/\b(stop|end|finish)\b.*\brecord(ing)?\b|\bstop\b.*\bmeeting\b/.test(t)) {
     return { skill: "stop_recording", args: {}, confidence: 0.95 };
   }
+  if (/\bpause\b.*\brecord(ing)?\b/.test(t)) {
+    return { skill: "pause_recording", args: { paused: true }, confidence: 0.95 };
+  }
   if (/\b(start|begin)\b.*\brecord(ing)?\b|\brecord\b.*\b(this|a|the|new)\b.*\bmeeting\b|^record\b/.test(t)) {
     const title = quoted(text) ?? /\b(?:called|titled|named)\s+(.+)$/i.exec(text)?.[1]?.trim();
     const args: Record<string, unknown> = {};

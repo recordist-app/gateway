@@ -1,5 +1,5 @@
 /**
- * The nine gateway tools, defined once and shared by the MCP server and the
+ * The gateway tools, defined once and shared by the MCP server and the
  * A2A agent so both surfaces behave identically.
  */
 import { z } from "zod";
@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { RecordistData } from "./data/types.js";
 import { ApiError, NotFoundError } from "./data/errors.js";
 import { formatDate, formatDuration, formatTranscript, msToClock } from "./format.js";
-import type { ActionItem, ExportFormat, Meeting, MeetingSummary, ProposedAction, SearchHit, TranscriptFormat } from "./types.js";
+import type { ActionItem, CitedAnswer, ExportFormat, Meeting, MeetingSummary, ProposedAction, SearchHit, TranscriptFormat } from "./types.js";
 import { TRANSCRIPT_FORMATS } from "./types.js";
 
 export interface ToolResult {
@@ -359,6 +359,24 @@ export const stopRecording = defineTool({
   },
 });
 
+export const pauseRecording = defineTool({
+  name: "pause_recording",
+  title: "Pause recording",
+  description:
+    "Pause the recording under way. Nothing is recorded while it is paused. Only when the person asks for it in this conversation. It cannot resume: the person does that in Recordist. Requires the app to be running.",
+  readOnly: false,
+  examples: ["Pause the recording"],
+  inputShape: {
+    paused: z.boolean().describe("true pauses; to resume, the person presses Resume in Recordist"),
+  },
+  async run(data, args) {
+    // Recording again is the person's own yes, never an assistant's, so the app is not asked.
+    if (!args.paused) return { text: "Resume it in Recordist, so that recording starts again by your own hand.", data: { ok: false } };
+    const res = await data.pauseRecording();
+    return { text: "Recording paused. Nothing is being recorded until you resume it in Recordist.", data: { ...res } };
+  },
+});
+
 export const addMarker = defineTool({
   name: "add_marker",
   title: "Add marker",
@@ -374,11 +392,47 @@ export const addMarker = defineTool({
   },
 });
 
+/** The answer with its sentences, then the calls that were read. */
+function renderAnswer(a: CitedAnswer): string {
+  const read = a.read.length ? `\n\nCalls read: ${a.read.map((m) => `${m.title} (\`${m.id}\`, ${formatDate(m.started_at)})`).join("; ")}` : "";
+  if (!a.found) return `${a.text}${read}`;
+  // With a small model on the device: short moments of the calls, each in the order it was said, and no answer in words.
+  if (a.closest) {
+    const moments = a.claims.filter((c) => c.citations.length).map(({ citations: c }) => [`- ${c[0]!.title} (\`${c[0]!.meeting_id}\`), at ${msToClock(c[0]!.at_ms)}`, ...c.map((x) => `  - ${x.speaker ? `${x.speaker}: ` : ""}“${x.sentence}”`)].join("\n"));
+    return `The closest lines in these calls:\n${moments.join("\n")}${read}`;
+  }
+  const claims = a.claims.map((c) => [
+    c.quote_only ? null : `- ${c.text}`,
+    ...c.citations.map((x) => `${c.quote_only ? "- " : "  - "}“${x.sentence}” ${x.speaker ? `${x.speaker}, ` : ""}${x.title} (\`${x.meeting_id}\`), at ${msToClock(x.at_ms)}`),
+  ].filter((l) => l !== null).join("\n"));
+  return `${claims.join("\n")}${read}`;
+}
+
+export const askMeetings = defineTool({
+  name: "ask_meetings",
+  title: "Ask your meetings",
+  description:
+    "Ask a question about the person's calls and get an answer in which every point carries the exact sentence it rests on, word for word, with who said it, the call and the time. When nothing said in those calls answers, it says so and cites nothing: tell the person that, and do not fill the gap. " +
+    "Name the calls in `meeting_ids` (from search_meetings or list_meetings; at most eight, all of one client) or leave it out to read the newest calls that are not filed under a client. Quote the sentences as they are, and report what was said, not what was decided. " +
+    "Recordist writes the answer with the provider set in its Settings → AI notes, which may be a cloud service. With a small model on the device the answer is the closest lines in those calls, marked `closest: true`, and not an answer in words: when none of them answers the question, say so. Requires the app to be running; Ask is part of Pro. If it says this version of Recordist does not answer questions for assistants, use search_meetings and get_transcript.",
+  readOnly: true,
+  examples: ["What did Ana say about the pricing options, and when?", "Which of my last calls mentioned the hosting contract? Show me the sentence."],
+  inputShape: {
+    question: z.string().min(1).max(2000).describe("The question, in the person's words"),
+    meeting_ids: z.array(z.string().min(1)).max(8).optional().describe("The calls to read, best first; default the newest calls not filed under a client"),
+    limit: z.number().int().min(1).max(8).optional().describe("Without meeting_ids: how many of the newest calls to read (default 8)"),
+  },
+  async run(data, args) {
+    const answer = await data.askMeetings({ question: args.question, meeting_ids: args.meeting_ids, limit: args.limit });
+    return { text: renderAnswer(answer), data: { ...answer } };
+  },
+});
+
 export const proposeAction = defineTool({
   name: "propose_action",
   title: "Suggest an action",
   description:
-    "Suggest an action on the person's record for them to approve in the Recordist app: draft the follow-up (kind draft_followup: meeting_id, optional template_id), mark a promise done (kind mark_promise_done: action_item_id), or export a meeting (kind export_meeting: meeting_id, optional format md|txt|srt|vtt|json). " +
+    "Suggest an action on the person's record for them to approve in the Recordist app: draft the follow-up (kind draft_followup: meeting_id, optional template_id), mark a promise done (kind mark_promise_done: action_item_id), or export a meeting (kind export_meeting: meeting_id, optional format md|txt|srt|vtt|json|docx). " +
     "Nothing runs on this call. Recordist shows a card that says exactly what will happen and waits for the person to press Approve or Not now; a suggestion nobody answers runs out. " +
     "Use `reason` to say why, in one sentence; it is shown on the card in your words. Poll `action_status` for the answer. Requires the app to be running and 'Let connected assistants suggest actions' turned on in Settings → Integrations → Recordist Agent.",
   readOnly: false,
@@ -388,7 +442,7 @@ export const proposeAction = defineTool({
     meeting_id: z.string().optional().describe("draft_followup and export_meeting"),
     action_item_id: z.string().optional().describe("mark_promise_done: the promise's id from get_action_items"),
     template_id: z.string().optional().describe("draft_followup: the template; default the meeting's own"),
-    format: z.enum(["md", "txt", "srt", "vtt", "json"]).optional().describe("export_meeting: default md"),
+    format: z.enum(["md", "txt", "srt", "vtt", "json", "docx"]).optional().describe("export_meeting: default md; docx is a Word document"),
     reason: z.string().max(300).optional().describe("Why you suggest it, in one sentence, shown to the person"),
     via: z.string().max(60).optional().describe("The assistant's name, shown on the card (for example 'Claude Desktop')"),
   },
@@ -445,7 +499,9 @@ export const TOOLS: readonly ToolDef[] = [
   regenerateNotes,
   startRecording,
   stopRecording,
+  pauseRecording,
   addMarker,
+  askMeetings,
   proposeAction,
   actionStatus,
 ];

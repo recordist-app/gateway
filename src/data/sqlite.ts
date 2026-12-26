@@ -420,8 +420,14 @@ export class SqliteReader implements RecordistData {
   async stopRecording(): Promise<never> {
     throw new AppNotRunningError("stop recording");
   }
+  async pauseRecording(): Promise<never> {
+    throw new AppNotRunningError("pause the recording");
+  }
   async addMarker(): Promise<never> {
     throw new AppNotRunningError("add a marker");
+  }
+  async askMeetings(): Promise<never> {
+    throw new AppNotRunningError("ask your meetings");
   }
   async proposeAction(): Promise<never> {
     throw new AppNotRunningError("suggest an action");

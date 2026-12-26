@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { doctor, main, parseArgs } from "../src/cli.js";
+import { doctor, HELP, main, parseArgs } from "../src/cli.js";
 import { createFixtureDb, type FixtureDb } from "./helpers/db.js";
 
 describe("parseArgs", () => {
@@ -18,6 +18,11 @@ describe("parseArgs", () => {
   });
   it("rejects unknown flags", () => {
     expect(() => parseArgs(["--bogus"])).toThrow(/Unknown option/);
+  });
+  it("sends to Azure DevOps and to no other tracker: there is no github command, and the help names none", () => {
+    expect(() => parseArgs(["github", "push"])).toThrow("Unknown option: github (try --help)");
+    expect(HELP).toContain("azure-devops push");
+    expect(HELP).not.toMatch(/github/i);
   });
 });
 

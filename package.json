@@ -1,6 +1,6 @@
 {
   "name": "@recordist/gateway",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "MCP server + A2A agent for the Recordist app (https://recordist.app): lets the assistant you choose read, search and act on the memory of your calls, kept on your own devices.",
   "license": "MIT",
   "type": "module",
@@ -17,7 +17,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "npm-shrinkwrap.json"
   ],
   "engines": {
     "node": ">=20"
@@ -29,7 +30,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "prepublishOnly": "npm run clean && npm run build"
+    "prepublishOnly": "npm run clean && npm run build",
+    "prepack": "node -e \"require('node:fs').copyFileSync('package-lock.json','npm-shrinkwrap.json')\"",
+    "postpack": "node -e \"require('node:fs').rmSync('npm-shrinkwrap.json')\""
   },
   "keywords": [
     "recordist",

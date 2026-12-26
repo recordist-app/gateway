@@ -12,9 +12,12 @@
 import type {
   ActionItem,
   ActionItemsOptions,
+  AskOptions,
+  CitedAnswer,
   Health,
   ListMeetingsOptions,
   MarkerResult,
+  PauseResult,
   Meeting,
   MeetingSummary,
   PromptResult,
@@ -28,7 +31,7 @@ import type {
   Transcript,
 } from "../types.js";
 import { loadConfig, type GatewayConfig } from "../config.js";
-import { ApiClient } from "./api.js";
+import { ApiClient, type SendingCommand } from "./api.js";
 import { AppNotRunningError, NoDataSourceError } from "./errors.js";
 import { SqliteReader } from "./sqlite.js";
 import type { DataMode, RecordistData } from "./types.js";
@@ -159,8 +162,14 @@ export class AutoData implements RecordistData {
   async stopRecording(): Promise<RecordingResult> {
     return (await this.actor("stop recording")).stopRecording();
   }
+  async pauseRecording(): Promise<PauseResult> {
+    return (await this.actor("pause the recording")).pauseRecording();
+  }
   async addMarker(label?: string): Promise<MarkerResult> {
     return (await this.actor("add a marker")).addMarker(label);
+  }
+  async askMeetings(opts: AskOptions): Promise<CitedAnswer> {
+    return (await this.actor("ask your meetings")).askMeetings(opts);
   }
   async proposeAction(opts: ProposeActionOptions): Promise<ProposalState> {
     return (await this.actor("suggest an action")).proposeAction(opts);
@@ -177,8 +186,8 @@ export class AutoData implements RecordistData {
 }
 
 /** Build the default data source from env/config. */
-export function createRecordistData(config: GatewayConfig = loadConfig()): AutoData {
-  const api = new ApiClient({ baseUrl: config.apiUrl, token: config.apiToken });
+export function createRecordistData(config: GatewayConfig = loadConfig(), use?: SendingCommand): AutoData {
+  const api = new ApiClient({ baseUrl: config.apiUrl, token: config.apiToken, use });
   return new AutoData({
     api,
     openSqlite: () => (SqliteReader.exists(config.dbPath) ? new SqliteReader({ dbPath: config.dbPath }) : null),

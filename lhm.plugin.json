@@ -1,7 +1,7 @@
 {
   "identifier": "recordist-app-gateway",
   "name": "Recordist",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Read and search the calls Recordist keeps on your own devices, with their transcripts, notes and action items, and start or stop a recording. The gateway itself talks only to the Recordist app on 127.0.0.1, apart from azure-devops push --yes, which you run yourself and which sends to your own organization at dev.azure.com. It listens on loopback by default. What it returns goes to the AI assistant you connect, which may send it to its own cloud model.",
   "category": "productivity",
   "homepage": "https://recordist.app/?from=mcp",
@@ -14,8 +14,10 @@
     { "name": "get_transcript", "description": "Read a meeting's transcript." },
     { "name": "search_meetings", "description": "Full-text search across transcripts and notes." },
     { "name": "get_action_items", "description": "List action items across meetings, optionally only the open ones." },
+    { "name": "ask_meetings", "description": "Ask about your calls and get the exact sentence each point rests on, who said it and when, using the AI provider set in Recordist, which may be a cloud service; with a small model on the device, the closest lines." },
     { "name": "start_recording", "description": "Start a recording. With Allow agents to start recordings on in Recordist's Settings → Integrations (off by default), it starts at once; otherwise Recordist shows its record card and nothing records until the person answers it." },
     { "name": "stop_recording", "description": "Stop the current recording." },
+    { "name": "pause_recording", "description": "Pause the current recording. The person resumes it in Recordist." },
     { "name": "add_marker", "description": "Add a marker at the current moment of a recording." },
     { "name": "regenerate_notes", "description": "Regenerate a meeting's notes with a template, using the AI provider set in Recordist, which may be a cloud service." }
   ]

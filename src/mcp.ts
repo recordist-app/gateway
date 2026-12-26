@@ -58,8 +58,8 @@ export function createMcpServer(data: RecordistData, opts: McpServerOptions = {}
     { name: "recordist", title: "Recordist", version: opts.version ?? "0.0.0" },
     {
       instructions:
-        "Recordist keeps the memory of a person's calls on their own device: the recordings, transcripts, notes and action items they chose to keep. Use list_meetings / search_meetings to find meetings, get_meeting for notes and action items, get_transcript for the full text. " +
-        "Recording controls (start_recording, stop_recording, add_marker) and regenerate_notes need the Recordist desktop app to be running; reads also work offline from the local database. " +
+        "Recordist keeps the memory of a person's calls on their own device: the recordings, transcripts, notes and action items they chose to keep. Use list_meetings / search_meetings to find meetings, get_meeting for notes and action items, get_transcript for the full text, and ask_meetings for an answer in which every point carries the exact sentence said, who said it and when (with a small model on the device, the closest lines and not an answer in words). " +
+        "Recording controls (start_recording, stop_recording, pause_recording, add_marker), ask_meetings and regenerate_notes need the Recordist desktop app to be running; reads also work offline from the local database. " +
         "start_recording starts at once only when the person allowed agents to; otherwise Recordist asks them on its own card. Stop a recording only when the person asks. " +
         `Meetings are also exposed as resources: ${MEETING_URI_TEMPLATE} and ${TRANSCRIPT_URI_TEMPLATE}.`,
     },

@@ -6,12 +6,15 @@ from what was said, quoting who said it and when.
 
 ## What this plugin is
 
-One skill, `from-the-record`. It contains no server, adds none, and starts nothing on your device. It works in a
+Four skills. `from-the-record` answers a question about your calls. `stand-up-from-calls` writes yesterday's calls as a
+stand-up. `tickets-from-a-call` drafts tickets as a dry run, each with its line. `customer-words-for-an-escalation`
+collects what a customer said about a problem, oldest first. The plugin contains no server, adds none, and starts nothing on your device. It works in a
 conversation where the Recordist tools are already connected. Those tools are separate software and are not part of this
 plugin. Without them, Claude says that it cannot see your calls, and says what Recordist is.
 
-The skill reads. It uses `list_meetings`, `get_meeting`, `get_transcript`, `search_meetings` and `get_action_items`. The
-connected tools can also start and stop a recording. This skill tells Claude not to use them for that.
+The skills read. They use `list_meetings`, `get_meeting`, `get_transcript`, `search_meetings` and `get_action_items`. The
+connected tools can also start and stop a recording. The skills tell Claude not to use them for that.
+The tickets skill files nothing. It gives you the drafts to paste where you track work.
 
 ## The people on your calls
 

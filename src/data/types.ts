@@ -1,9 +1,12 @@
 import type {
   ActionItem,
   ActionItemsOptions,
+  AskOptions,
+  CitedAnswer,
   Health,
   ListMeetingsOptions,
   MarkerResult,
+  PauseResult,
   Meeting,
   MeetingSummary,
   ProposalState,
@@ -46,7 +49,11 @@ export interface RecordistData {
   /** Ask Recordist to show its record card; nothing records until the person answers it there. */
   promptRecording(opts?: StartRecordingOptions): Promise<PromptResult>;
   stopRecording(): Promise<RecordingResult>;
+  /** Pause the recording under way. The person resumes it in Recordist. Recordist 1.1.9 and later. */
+  pauseRecording(): Promise<PauseResult>;
   addMarker(label?: string): Promise<MarkerResult>;
+  /** Ask the app a question; each part of the answer carries the exact sentence it rests on. */
+  askMeetings(opts: AskOptions): Promise<CitedAnswer>;
   /** Recordist Agent: suggest an action for the person to approve in the app, and ask what became of it. */
   proposeAction(opts: ProposeActionOptions): Promise<ProposalState>;
   proposalStatus(id: string): Promise<ProposalState | null>;

@@ -8,6 +8,7 @@ const NOW = Date.UTC(2025, 8, 2, 12, 0, 0);
 describe("routeIntent", () => {
   it.each([
     ["Stop recording", "stop_recording", {}],
+    ["Pause the recording", "pause_recording", { paused: true }],
     ["please end the recording now", "stop_recording", {}],
     ["Start recording", "start_recording", {}],
     ['Record a meeting called "Design sync" on zoom', "start_recording", { title: "Design sync", source_app: "zoom" }],
@@ -37,5 +38,9 @@ describe("routeIntent", () => {
   it("uppercases ids and ignores lowercase ULIDs mixed in prose", () => {
     const r = routeIntent(`open ${IDS.weekly.toLowerCase()}`);
     expect(r).toMatchObject({ skill: "get_meeting", args: { meeting_id: IDS.weekly } });
+  });
+
+  it("never turns a wish to resume into a pause or a new recording", () => {
+    for (const t of ["resume recording", "Resume the recording", "unpause the recording"]) expect(["pause_recording", "start_recording"], t).not.toContain(routeIntent(t, NOW).skill);
   });
 });

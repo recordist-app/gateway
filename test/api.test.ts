@@ -93,6 +93,16 @@ describe("ApiClient", () => {
     expect((await c.regenerateNotes({ meeting_id: "m1", kind: "summary" })).note).toMatchObject({ id: "n2" });
   });
 
+  it("pauses by name, never by toggle, and says plainly when the app has no such route (before 1.1.9)", async () => {
+    let old = false;
+    const { fetchImpl, calls } = mockFetch((_url, init) => (old ? { status: 404, body: { error: { code: "not_found", message: "Not found" } } } : { body: { ok: true, paused: JSON.parse(String(init.body)).paused } }));
+    const c = new ApiClient({ baseUrl: "http://127.0.0.1:47321", token: "t", fetch: fetchImpl });
+    expect(await c.pauseRecording()).toEqual({ ok: true, paused: true });
+    expect(calls.map((k) => [new URL(k.url).pathname, JSON.parse(String(k.init.body))])).toEqual([["/v1/recording/pause", { paused: true }]]);
+    old = true;
+    await expect(c.pauseRecording()).rejects.toThrow("This version of Recordist cannot be paused from here, so pause it in Recordist.");
+  });
+
   it("reads why the app showed no card (Recordist 1.0.5), and an app that gives no reason as before", async () => {
     let reply: Record<string, unknown> = { prompt_id: null, reason: "recording" };
     const { fetchImpl } = mockFetch(() => ({ body: reply }));
@@ -156,5 +166,25 @@ describe("ApiClient", () => {
     const minimal = mockFetch(() => ({ body: { ok: true, version: "1.2.3" } })).fetchImpl;
     const anon = new ApiClient({ baseUrl: "http://127.0.0.1:47321", token: null, fetch: minimal });
     expect(await anon.health()).toEqual({ ok: true, version: "1.2.3", recording: { active: false }, authenticated: false });
+  });
+});
+
+describe("ApiClient.askMeetings", () => {
+  it("says plainly when the app has no such route, and passes on what an app that has it says", async () => {
+    let res: { status: number; body: unknown } = { status: 404, body: "" };
+    const { fetchImpl } = mockFetch(() => res);
+    const c = new ApiClient({ baseUrl: "http://127.0.0.1:47321", token: "t", fetch: fetchImpl });
+    await expect(c.askMeetings({ question: "Who?" })).rejects.toThrow("This version of Recordist does not answer questions for assistants, so use search_meetings and get_transcript to find what was said.");
+    res = { status: 403, body: { error: { code: 403, message: "Ask is part of Pro." } } };
+    await expect(c.askMeetings({ question: "Who?" })).rejects.toThrow("Ask is part of Pro.");
+  });
+
+  it("posts the question and the calls, and gives the app's answer as it is", async () => {
+    const answer = { found: false, text: "Nothing was found about that in these calls.", claims: [], left_out: 1, read: [{ id: "m1", title: "Sync", started_at: 1 }] };
+    const { fetchImpl, calls } = mockFetch(() => ({ body: answer }));
+    const c = new ApiClient({ baseUrl: "http://127.0.0.1:47321", token: "t", fetch: fetchImpl });
+    expect(await c.askMeetings({ question: "Who?", meeting_ids: ["m1"] })).toEqual(answer);
+    expect(calls[0]!.url).toBe("http://127.0.0.1:47321/v1/ask");
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ question: "Who?", meeting_ids: ["m1"] });
   });
 });

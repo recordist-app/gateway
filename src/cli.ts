@@ -8,6 +8,7 @@
  *   recordist-gateway --all      stdio + HTTP + A2A
  *   recordist-gateway --doctor   diagnose data dir / DB / token / app reachability
  *   recordist-gateway --version
+ *   recordist-gateway setup      connect the assistants on this device (--dry-run, --undo; see setup.ts)
  *   recordist-gateway azure-devops push ...   action items to Azure DevOps work items (dry run unless --yes)
  */
 import { realpathSync } from "node:fs";
@@ -33,6 +34,7 @@ import type { RecordistData } from "./data/types.js";
 import { createMcpHttpServer, listen } from "./http.js";
 import { formatDate } from "./format.js";
 import { createMcpServer } from "./mcp.js";
+import { runSetup } from "./setup.js";
 import { packageVersion } from "./version.js";
 
 export interface CliOptions {
@@ -90,6 +92,7 @@ export function parseArgs(argv: string[]): CliOptions {
 export const HELP = `@recordist/gateway v${packageVersion()}: MCP server + A2A agent for Recordist
 
 Usage:
+  npx @recordist/gateway setup              Connect the assistants on this device (see setup --help)
   npx -y @recordist/gateway                 MCP over stdio (default)
   npx -y @recordist/gateway --http          MCP over Streamable HTTP  http://127.0.0.1:${DEFAULT_MCP_HTTP_PORT}/mcp
   npx -y @recordist/gateway --a2a           A2A agent                 http://127.0.0.1:${DEFAULT_A2A_PORT}/
@@ -259,7 +262,7 @@ export async function azureDevOpsCommand(argv: string[], io: AzureDevOpsIo): Pro
     return 2;
   }
 
-  const data = io.data ?? createRecordistData(loadConfig(env));
+  const data = io.data ?? createRecordistData(loadConfig(env), args.yes ? "azure_devops" : undefined);
   try {
     let meetingId = args.meeting;
     if (meetingId === "latest") {
@@ -312,6 +315,10 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
       stdout: (s) => process.stdout.write(s),
       stderr: (s) => process.stderr.write(s),
     });
+    return;
+  }
+  if (argv[0] === "setup") {
+    process.exitCode = await runSetup(argv.slice(1));
     return;
   }
   let opts: CliOptions;

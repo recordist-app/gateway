@@ -1,18 +1,18 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "app.recordist/gateway",
-  "description": "Read, search and act on meetings Recordist recorded locally. Listens on loopback by default.",
+  "description": "Meeting transcripts, notes and action items from your own calls, kept on your own devices.",
   "repository": {
     "url": "https://github.com/recordist-app/gateway",
     "source": "github"
   },
   "websiteUrl": "https://recordist.app/developers/mcp",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@recordist/gateway",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },

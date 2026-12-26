@@ -27,8 +27,8 @@ Get the free Recordist app for Mac, Windows and Linux:
 - **Where your meetings go.** The gateway itself talks only to the Recordist app on
   `127.0.0.1`, apart from `azure-devops push --yes`, which you run yourself and
   which sends to your own organization at `dev.azure.com`. It listens on loopback
-  by default. What it returns goes to the AI
-  assistant you connect, which may send it to its own cloud model.
+  by default. What it returns goes to the AI assistant you connect, which may send
+  it to its own cloud model.
   `regenerate_notes` has the app write notes with the provider set in Recordist's
   Settings → AI notes, which may also be a cloud service.
 
@@ -41,6 +41,47 @@ npx -y @recordist/gateway --doctor     # check data dir, DB, token, app
 Requires Node 20+. `better-sqlite3` ships prebuilt binaries for common platforms.
 
 ## Connect an assistant
+
+### One command
+
+```bash
+npx @recordist/gateway setup
+```
+
+It finds Claude (desktop app and Claude Code), Codex, Cursor, VS Code and
+Gemini CLI on this device, shows the entry it will add to each settings file, and
+writes it when you say yes. Other entries in the file stay as they are, and the
+file is kept beside itself as
+`<file>.recordist-backup`. Claude Code's file holds your account, so setup keeps
+no copy of that one, and undo takes the entry out. It sends nothing anywhere, and
+Recordist can be closed while it runs.
+
+The assistants you connect can read your calls when you ask them, and what they
+read goes to their provider. Setup says so and asks before it writes. In a script,
+where nobody can answer, it writes only with `--yes` and the assistants' names.
+
+```bash
+npx @recordist/gateway setup claude       # only the one you name
+npx @recordist/gateway setup --dry-run    # show it, write nothing
+npx @recordist/gateway setup --undo       # put each file back as it was
+```
+
+| Assistant | Name | The file it changes |
+|---|---|---|
+| Claude, desktop app | `claude-desktop` | `claude_desktop_config.json` (macOS `~/Library/Application Support/Claude/`, Windows `%APPDATA%\Claude\`, Linux `~/.config/Claude/`) |
+| Claude Code | `claude-code` | `~/.claude.json` |
+| Codex | `codex` | `~/.codex/config.toml` |
+| Cursor | `cursor` | `~/.cursor/mcp.json` |
+| VS Code | `vscode` | `mcp.json` in the user folder (macOS `~/Library/Application Support/Code/User/`, Windows `%APPDATA%\Code\User\`, Linux `~/.config/Code/User/`) |
+| Gemini CLI | `gemini` | `~/.gemini/settings.json` |
+
+Codex keeps its servers in `~/.codex/config.toml`. Other OpenAI apps on this device
+that read that file can reach Recordist too.
+
+If the file changed after setup, `--undo` takes out the Recordist entry and
+leaves the rest as it is now. The entry names the gateway's exact version, so run
+`setup` again to move to a newer one. To write an entry yourself, use the sections
+below.
 
 ### Claude Desktop: the extension
 
@@ -84,8 +125,8 @@ claude mcp add --transport http recordist http://127.0.0.1:47322/mcp \
 ### Claude Code plugin
 
 This repository is also a Claude Code plugin marketplace. Its plugin, in
-[`plugins/recordist`](plugins/recordist), is a skill for answering from the
-record, and nothing else: it holds no server and starts no command.
+[`plugins/recordist`](plugins/recordist), holds four skills for working from the
+record, and nothing else: it has no server and starts no command.
 
 ```
 /plugin install recordist --marketplace recordist-app/gateway
@@ -96,7 +137,7 @@ On Claude Code before 2.1.275, add the marketplace first:
 `/plugin install recordist@recordist`.
 
 The gateway is separate from the plugin, and the plugin neither contains it nor
-adds it. The skill reads the record in a conversation where the gateway's tools
+adds it. The skills read the record in a conversation where the gateway's tools
 are already connected.
 
 ### Cursor
@@ -147,9 +188,11 @@ whether `--http` and `--a2a` will require the token or refuse to start.
 | `get_transcript` | Transcript as `json` \| `md` \| `srt` \| `vtt` \| `txt` |
 | `search_meetings` | Full-text search across transcripts and notes (FTS5) |
 | `get_action_items` | Action items, filter by `meeting_id` / `open_only` |
+| `ask_meetings` | Ask a question; every point of the answer carries the exact sentence it rests on, who said it, the call and the time, and an answer nothing said supports says so and cites nothing. With a small model on the device the answer is the closest lines, marked `closest: true`, and not an answer in words. Reads the calls in `meeting_ids`, or the newest calls not filed under a client, with the provider set in Recordist; needs the app and Pro. A version of Recordist without it says so, and `search_meetings` still finds the words |
 | `regenerate_notes` | Write the AI notes again (`summary`, `action_items`, `decisions`, …) with the provider set in Recordist; they replace the current notes, which Recordist keeps under Earlier notes (destructive); needs the app |
 | `start_recording` | Record: starts at once with **Allow agents to start recordings** on (Settings → Integrations, off by default), otherwise shows Recordist's record card for the person to answer; needs the app |
 | `stop_recording` | Stop the recording under way (destructive: hosts ask first); needs the app |
+| `pause_recording` | Pauses the recording under way (`paused: true`); you resume it in Recordist; needs the app, 1.1.9 or later |
 | `add_marker` | Bookmark the current moment; needs the app |
 | `propose_action` | Recordist Agent: suggest an action on the record (draft the follow-up, mark a promise done, export a meeting). Nothing runs: the app shows a card that says exactly what will happen and waits for the person's Approve or Not now; needs the app and **Let connected assistants suggest actions** in Settings → Integrations → Recordist Agent |
 | `action_status` | What became of a suggestion: `proposed`, `done`, `failed`, `declined` or `expired`, and nothing more; needs the app |
@@ -273,6 +316,7 @@ curl -N http://127.0.0.1:47323/ -H "Authorization: Bearer $TOKEN" -H 'content-ty
 ## CLI
 
 ```
+npx @recordist/gateway setup              connect the assistants on this device (--dry-run, --undo)
 npx -y @recordist/gateway                 MCP over stdio (default)
 npx -y @recordist/gateway --http          MCP over Streamable HTTP on 127.0.0.1:47322/mcp (bearer token)
 npx -y @recordist/gateway --a2a           A2A agent on 127.0.0.1:47323 (bearer token)
@@ -323,9 +367,9 @@ for search when present, with a `LIKE` fallback otherwise.
   Origin unless allow-listed, and JSON-RPC POSTs only as `application/json`.
 - The gateway itself talks only to the Recordist app on `127.0.0.1`, apart from
   `azure-devops push --yes`, which you run yourself and which sends to your own
-  organization at `dev.azure.com`. What it
-  returns goes to the AI assistant you connect, which may send it to its own
-  cloud model, so connect only an assistant you trust with your meetings.
+  organization at `dev.azure.com`. What it returns goes to the AI assistant you
+  connect, which may send it to its own cloud model, so connect only an assistant
+  you trust with your meetings.
 - `--http` and `--a2a` require `Authorization: Bearer <api_token>` on every
   request (the A2A Agent Card excepted), compared in constant time, so other
   user accounts on the device cannot read meetings through them. Programs
@@ -336,15 +380,26 @@ for search when present, with a `LIKE` fallback otherwise.
   or share it; anyone with the token can control recording on that device.
 - The SQLite database is opened read-only; the gateway never modifies it.
 - No telemetry. The gateway makes no network calls other than to the Recordist
-  app's local API, except `azure-devops push --yes`, which you run yourself and
-  which sends to your own organization at `dev.azure.com` only.
+  app's local API, except `azure-devops push --yes` (to `dev.azure.com` only),
+  which you run yourself.
+
+## Changes in 0.3.0
+
+- `setup` connects the assistants on this device with one command, shows what it will write and asks first. `setup --undo` puts each settings file back.
+- Three skills in the Claude plugin: a stand-up from yesterday's calls, draft tickets with the quoted line, and a customer's exact words for an escalation.
+- `pause_recording` pauses the recording under way, and you resume it in Recordist. It works with Recordist 1.1.9 or later.
+- `ask_meetings` gives an answer in which every point carries the sentence it rests on, in a version of Recordist that has it.
+- The package installs the exact versions it was tested with, and hono is raised to 4.13.28.
 
 ## Privacy
 
-The gateway and the extension talk to the Recordist app on the same device, on
-`127.0.0.1`, and to nothing else. They send nothing to Recordist and have no
-telemetry. What a tool
-returns goes to the assistant that called it, which may send it to its own
+The gateway and the extension talk to the Recordist app on this device, on
+`127.0.0.1`. One of the gateway's commands, `azure-devops push`, sends the action
+items of a meeting you choose, with their quoted lines and owners and the
+meeting's title and date, to the Azure DevOps organization you name, and only when
+you add `--yes`.
+The gateway and the extension send nothing to Recordist and have no telemetry.
+What a tool returns goes to the assistant that called it, which may send it to its own
 cloud model under its provider's terms.
 Recordist's privacy policy: https://recordist.app/privacy
 

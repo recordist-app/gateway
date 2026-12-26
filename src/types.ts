@@ -186,6 +186,12 @@ export interface PromptResult {
   reason?: string;
 }
 
+/** What a pause came to: whether the recording is paused now. */
+export interface PauseResult {
+  ok: boolean;
+  paused: boolean;
+  [key: string]: unknown;
+}
 export interface MarkerResult {
   ok: boolean;
   marker?: Marker;
@@ -203,7 +209,7 @@ export interface RegenerateResult {
  * Recordist Agent: an action the assistant suggests. The app shows it as a card that says exactly what will happen; the
  * person presses Approve or Not now. Nothing runs on the suggestion itself.
  */
-export type ExportFormat = "md" | "txt" | "srt" | "vtt" | "json";
+export type ExportFormat = "md" | "txt" | "srt" | "vtt" | "json" | "docx";
 export type ProposedAction =
   | { kind: "draft_followup"; meeting_id: string; template_id?: string }
   | { kind: "mark_promise_done"; action_item_id: string }
@@ -225,4 +231,43 @@ export interface ProposalState {
   status: ProposalStatus;
   expires_at?: number;
   decided_at?: number | null;
+}
+
+/** Ask (POST /v1/ask): a question over the calls named, or over the newest calls not filed under a client. */
+export interface AskOptions {
+  question: string;
+  meeting_ids?: string[];
+  limit?: number;
+}
+
+/** A sentence said in a call, word for word, with the moment it starts. */
+export interface Citation {
+  meeting_id: string;
+  title: string;
+  started_at: number;
+  segment_id: number;
+  at_ms: number;
+  speaker: string | null;
+  sentence: string;
+}
+
+/** One thing the answer says and the sentences it rests on. `quote_only`: the answer is the sentence itself. */
+export interface CitedClaim {
+  text: string;
+  quote_only: boolean;
+  citations: Citation[];
+}
+
+/** An answer Recordist has checked against the transcripts. `found` false: nothing said supports an answer, and there are no claims. */
+export interface CitedAnswer {
+  found: boolean;
+  text: string;
+  claims: CitedClaim[];
+  /** Lines of the written answer that were in none of the calls, and so are not here. */
+  left_out: number;
+  /** With a small model on the device: the closest lines in the calls, and not an answer in words. Each claim is one short
+   *  moment of a call, its citations the lines of it in the order they were said. */
+  closest?: boolean;
+  /** The calls that were read. */
+  read: { id: string; title: string; started_at: number }[];
 }

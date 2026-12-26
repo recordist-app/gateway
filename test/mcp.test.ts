@@ -2,6 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { ApiClient } from "../src/data/api.js";
 import { SqliteReader } from "../src/data/sqlite.js";
 import { createMcpServer, meetingUri, transcriptUri } from "../src/mcp.js";
 import { TOOL_NAMES } from "../src/tools.js";
@@ -31,8 +32,8 @@ describe("MCP server (in-memory transport, SQLite backend)", () => {
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([...TOOL_NAMES].sort());
     expect(tools.map((t) => t.name).sort()).toEqual([
-      "action_status", "add_marker", "get_action_items", "get_meeting", "get_transcript", "list_meetings",
-      "propose_action", "regenerate_notes", "search_meetings", "start_recording", "stop_recording",
+      "action_status", "add_marker", "ask_meetings", "get_action_items", "get_meeting", "get_transcript", "list_meetings",
+      "pause_recording", "propose_action", "regenerate_notes", "search_meetings", "start_recording", "stop_recording",
     ]);
     // Recordist Agent: suggesting writes nothing by itself, but it is an action the person then approves, so it is not read-only.
     expect(tools.find((t) => t.name === "propose_action")!.annotations?.readOnlyHint).toBe(false);
@@ -103,8 +104,8 @@ describe("MCP server (in-memory transport, SQLite backend)", () => {
     expect(missing.isError).toBe(true);
     expect((missing.content as Array<{ text: string }>)[0]!.text).toMatch(/not found/);
 
-    for (const name of ["start_recording", "stop_recording", "add_marker"]) {
-      const res = await client.callTool({ name, arguments: {} });
+    for (const name of ["start_recording", "stop_recording", "pause_recording", "add_marker"]) {
+      const res = await client.callTool({ name, arguments: name === "pause_recording" ? { paused: true } : {} });
       expect(res.isError).toBe(true);
       expect((res.content as Array<{ text: string }>)[0]!.text).toContain("Recordist app is not running");
     }
@@ -157,5 +158,41 @@ describe("MCP server (in-memory transport, SQLite backend)", () => {
     expect(weekText).toContain("### Weekly sync");
     expect(weekText).not.toContain("### Design review"); // 10 days old
     expect(weekText).toContain("- [ ] Send pricing deck");
+  });
+});
+
+describe("MCP server with an app from before ask_meetings and pause_recording", () => {
+  it("answers each in one plain sentence, and goes on serving", async () => {
+    // The app's router answers a route it does not have with 404 and no body.
+    const fetchImpl = (async (input: URL) => (input.pathname === "/v1/meetings" ? new Response("[]") : new Response("", { status: 404 }))) as unknown as typeof fetch;
+    const [clientT, serverT] = InMemoryTransport.createLinkedPair();
+    await createMcpServer(new ApiClient({ baseUrl: "http://127.0.0.1:47321", token: "t", fetch: fetchImpl }), { version: "test" }).connect(serverT);
+    const client = new Client({ name: "test-client", version: "0.0.0" });
+    await client.connect(clientT);
+    for (const [name, args, said] of [
+      ["ask_meetings", { question: "What did Ana say?" }, "This version of Recordist does not answer questions for assistants, so use search_meetings and get_transcript to find what was said."],
+      ["pause_recording", { paused: true }, "This version of Recordist cannot be paused from here, so pause it in Recordist."],
+    ] as const) {
+      const res = await client.callTool({ name, arguments: args });
+      expect(res.isError).toBe(true);
+      expect(res.content).toEqual([{ type: "text", text: said }]);
+    }
+    expect((await client.callTool({ name: "list_meetings", arguments: {} })).isError).toBeFalsy();
+    await client.close();
+  });
+
+  it("pauses, and never resumes: that answer comes without asking the app", async () => {
+    const asked: unknown[] = [];
+    const fetchImpl = (async (_input: URL, init: RequestInit) => { asked.push(JSON.parse(String(init.body))); return new Response('{"ok":true,"paused":true}'); }) as unknown as typeof fetch;
+    const [clientT, serverT] = InMemoryTransport.createLinkedPair();
+    await createMcpServer(new ApiClient({ baseUrl: "http://127.0.0.1:47321", token: "t", fetch: fetchImpl }), { version: "test" }).connect(serverT);
+    const client = new Client({ name: "test-client", version: "0.0.0" });
+    await client.connect(clientT);
+    const say = async (paused: boolean) => ((await client.callTool({ name: "pause_recording", arguments: { paused } })).content as { text: string }[])[0]!.text;
+    expect(await say(false)).toBe("Resume it in Recordist, so that recording starts again by your own hand.");
+    expect(asked).toEqual([]);
+    expect(await say(true)).toBe("Recording paused. Nothing is being recorded until you resume it in Recordist.");
+    expect(asked).toEqual([{ paused: true }]);
+    await client.close();
   });
 });
